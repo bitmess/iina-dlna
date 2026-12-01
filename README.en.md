@@ -69,7 +69,7 @@ If discovery is empty, check receiver mode, Local Network permission, VPN/firewa
 The plugin combines directory browsing/local playback (DMP), control of other renderers (DMC), selected local-file sharing (DMS), and remote-controlled playback in IINA (DMR).
 
 - Discover a casting target or add its full device-description XML URL, select it, and use a movie's **Cast** button. Transport, seeking, volume, and mute controls apply to that target. It must reach and decode the original media URL.
-- In **Local services**, explicitly start the media server, then select local files through the native picker. Other clients can browse these files; cast them from the shared list or revoke access individually.
+- In **Local services**, explicitly start the media server, then use Cast local file or Cast local folder on the casting page. Other clients can browse these files; the shared list on that page supports casting again and revoking access individually.
 - Start the receiver role to let UPnP control apps discover `IINA DLNA` and send network media to a dedicated IINA player. Previous/next requires adjacent items in that player's queue.
 - Both service roles default off and require explicit startup each IINA session. Restart services after changing roles, device name, or network. Closing the browser does not stop them; use **Stop service**.
 
@@ -147,3 +147,5 @@ Real-device acceptance should include TV casting/controls, phone-to-IINA playbac
 SSDP listens for 2 seconds. Device descriptions have a roughly 2-second per-request limit and share a 4-second total probe budget, so discovery normally returns available results in about 6 seconds. Both discovery roles use a 10-second UI timeout and run independently; duplicate requests for the same role reuse in-flight work. Slow devices may be missed within the budget: retry discovery or add their description URL manually. Browsing and casting retain their existing request limits.
 
 Icons are rendered as inline SVG from `plugin/ui/icons.js` to avoid external SVG-mask loading in IINA WebViews. Edit sources under `plugin/ui/icons/` and run `python3 scripts/build-icons.py`; tests verify generated-resource consistency.
+
+Each successful discovery replaces the previous automatic results; devices no longer found are removed. Failed scans retain the previous results. Only manually added addresses persist across restarts. Version 0.6.4 discards the legacy mixed server cache; previously entered manual addresses must be added again once. No IP-subnet filtering is applied.

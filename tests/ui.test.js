@@ -64,13 +64,14 @@ async function browser(options = {}) {
       else if (request.action === 'service-status') result = service;
       else if (request.action === 'service-start') result = service = { running: true, server: request.payload.server, renderer: request.payload.renderer, shares: [] };
       else if (request.action === 'service-stop') result = service = { running: false, server: false, renderer: false, shares: [] };
-      else if (request.action === 'share-local') { result = { id: 'local-1', title: 'Local film.mp4', size: 2048 }; if (!options.cancelPicker) service.shares.push(result); else result = null; }
+      else if (request.action === 'cast-local-file') { result = { id: 'local-1', title: 'Local film.mp4', size: 2048 }; if (!options.cancelPicker) service.shares.push(result); else result = null; }
       else if (request.action === 'unshare-local') { service.shares = service.shares.filter(item => item.id !== request.payload.id); result = service; }
       else if (request.action === 'renderers') result = { renderers: [{ name: 'Living room', location: 'http://tv/description.xml' }], warnings: [] };
       else if (request.action === 'renderer-describe') result = { name: 'Manual TV', location: request.payload.location };
       else if (['cast','cast-local','cast-folder','cast-local-file','cast-local-folder'].includes(request.action)) result = { ok: true, queue: { active:true,index:0,count:request.action.includes('folder') ? 2 : 1,currentTitle:'电影 0' } };
       else if (request.action === 'cast-queue') result = { active:true,index:0,count:2,currentTitle:'电影 0' };
       else if (request.action === 'renderer-control') result = { CurrentTransportState: 'PLAYING', RelTime: '00:00:12', TrackDuration: '01:00:00', CurrentVolume: '37', CurrentMute: '0' };
+      else if (request.action === 'describe') result = { id: 'manual', name: 'Manual NAS', location: request.payload.location };
       else if (request.action === 'saved') result = [];
       else if (request.action === 'discover') result = { servers: options.servers || [{ name: '测试影院', id: 'uuid:1', location: 'http://nas:8200/rootDesc.xml' }], warnings: [] };
       else if (request.action === 'browse') {
@@ -83,7 +84,8 @@ async function browser(options = {}) {
       else if (request.action === 'forget') result = [];
       else throw new Error('Unexpected action: ' + request.action);
       const deliver = () => listener({ id: request.id, result });
-      if (request.action === 'browse' && options.deferBrowse) options.deferBrowse(request, deliver);
+      if (request.action === 'discover' && options.deferDiscovery) options.deferDiscovery(deliver);
+      else if (request.action === 'browse' && options.deferBrowse) options.deferBrowse(request, deliver);
       else if (request.action === 'discover' && options.discoverReady) options.discoverReady.then(deliver);
       else if (request.action === 'saved' && options.savedReady) options.savedReady.then(deliver);
       else queueMicrotask(deliver);
@@ -194,23 +196,25 @@ test('services require explicit roles and start; shares use native picker bridge
   const ui = await browser({ locale: 'en' });
   assert.equal(ui.calls.some(call => call.action === 'service-start'), false);
   assert.equal(ui.get('service-start').disabled, true);
-  assert.equal(ui.get('share-local').disabled, true);
+  assert.equal(ui.get('cast-local-file').disabled, true);
   ui.get('enable-server').checked = true; await ui.get('enable-server').trigger('change');
   ui.get('enable-renderer').checked = true; await ui.get('enable-renderer').trigger('change');
   await ui.get('service-start').trigger('click'); await settle();
   assert.deepEqual(JSON.parse(JSON.stringify(ui.calls.find(call => call.action === 'service-start').payload)), { server: true, renderer: true });
   assert.equal(ui.get('enable-server').disabled, true);
-  assert.equal(ui.get('share-local').disabled, false);
-  await ui.get('share-local').trigger('click'); await settle();
+  assert.equal(ui.get('cast-local-file').disabled, true);
+  await ui.get('renderer-discover').trigger('click'); await settle();
+  ui.get('renderer').value = 'http://tv/description.xml'; await ui.get('renderer').trigger('change');
+  await ui.get('cast-local-file').trigger('click'); await settle();
   assert.equal(ui.get('shares').children[0].children[0].textContent, 'Local film.mp4');
   const remove = ui.get('shares').children[0].children[3];
   await remove.trigger('click'); await settle();
   assert.equal(ui.calls.find(call => call.action === 'unshare-local').payload.id, 'local-1');
   assert.equal(ui.get('shares').children[0].textContent, 'No local files shared.');
-  await ui.get('share-local').trigger('click'); await settle();
+  await ui.get('cast-local-file').trigger('click'); await settle();
   await ui.get('service-stop').trigger('click'); await settle();
   assert.equal(ui.get('shares').children[0].textContent, 'No local files shared.');
-  assert.equal(ui.get('share-local').disabled, true);
+  assert.equal(ui.get('cast-local-file').disabled, true);
   assert.equal(ui.get('service-status').textContent, 'Services are stopped.');
 });
 
@@ -218,7 +222,9 @@ test('canceling the native file picker does not create a share', async () => {
   const ui = await browser({ cancelPicker: true, locale: 'en' });
   ui.get('enable-server').checked = true; await ui.get('enable-server').trigger('change');
   await ui.get('service-start').trigger('click'); await settle();
-  await ui.get('share-local').trigger('click'); await settle();
+  await ui.get('renderer-discover').trigger('click'); await settle();
+  ui.get('renderer').value = 'http://tv/description.xml'; await ui.get('renderer').trigger('change');
+  await ui.get('cast-local-file').trigger('click'); await settle();
   assert.equal(ui.get('shares').children[0].textContent, 'No local files shared.');
   assert.equal(ui.get('service-error').hidden, true);
 });
@@ -264,8 +270,8 @@ test('shared local casting passes only a share id and selected renderer target',
   ui.get('renderer').value = 'http://tv/description.xml'; await ui.get('renderer').trigger('change');
   ui.get('enable-server').checked = true; await ui.get('enable-server').trigger('change');
   await ui.get('service-start').trigger('click'); await settle();
-  await ui.get('share-local').trigger('click'); await settle();
-  assert.equal(ui.calls.find(call => call.action === 'share-local').payload.target, 'http://tv/description.xml');
+  await ui.get('cast-local-file').trigger('click'); await settle();
+  assert.equal(ui.calls.find(call => call.action === 'cast-local-file').payload.renderer, 'http://tv/description.xml');
   await ui.get('shares').children[0].children[2].trigger('click'); await settle();
   const cast = ui.calls.find(call => call.action === 'cast-local');
   assert.deepEqual(Object.keys(cast.payload).sort(), ['id', 'renderer']);
@@ -287,7 +293,7 @@ test('service and remote failures stay visible and do not report success', async
   await ui.get('service-start').trigger('click'); await settle();
   assert.equal(ui.get('service-error').hidden, false);
   assert.equal(ui.get('service-status').textContent, 'Services are stopped.');
-  assert.equal(ui.get('share-local').disabled, true);
+  assert.equal(ui.get('cast-local-file').disabled, true);
   ui.get('language').value = 'zh-Hant'; await ui.get('language').trigger('change'); await settle();
   assert.equal(ui.get('service-error').textContent, '無法與 DLNA 服務通訊。');
   const remote = await browser({ locale: 'en', failAction: 'renderer-control', failureMessage: 'Remote playback command timed out.' });
@@ -393,7 +399,7 @@ test('local services has a separate navigation page and retains running service 
   assert.equal(ui.get('nav-services').textContent, '本機服務');
   assert.equal(ui.get('settings-panel').hidden, false);
   await ui.get('nav-services').trigger('click');
-  assert.equal(ui.get('share-local').disabled, false);
+  assert.equal(ui.get('enable-server').disabled, true);
   assert.equal(ui.calls.filter(call => call.action === 'service-start').length, 1);
   assert.equal(ui.calls.some(call => call.action === 'service-stop'), false);
 });
@@ -413,8 +419,11 @@ test('language and name fields belong to settings; sharing and receiver fields b
   const settings = html.match(/<section id="settings-panel"[\s\S]*?<\/section>/)[0];
   const services = html.match(/<section id="services-panel"[\s\S]*?<\/section>/);
   assert.ok(services, 'services has a dedicated content section');
+  assert.equal(html.includes('id="share-local"'), false);
+  assert.equal(services[0].includes('id="shares"'), false);
+  assert.ok(html.match(/<section id="cast-panel"[\s\S]*?<\/section>/)[0].includes('id="shares"'));
   for (const id of ['language', 'device-name', 'save-settings']) assert.ok(settings.includes('id="' + id + '"'), id);
-  for (const id of ['enable-server', 'enable-renderer', 'service-start', 'service-stop', 'shares']) {
+  for (const id of ['enable-server', 'enable-renderer', 'service-start', 'service-stop']) {
     assert.equal(settings.includes('id="' + id + '"'), false, id);
     assert.ok(services[0].includes('id="' + id + '"'), id);
   }
@@ -641,4 +650,85 @@ test('a failed directory fetch removes the title spinner and exposes retry feedb
  assert.equal(ui.get('error').hidden,false);
  assert.equal(ui.get('empty').hidden,false);
  assert.equal(ui.get('refresh').disabled,false);
+});
+
+test('successful rediscovery removes stopped servers instead of accumulating local service sessions', async () => {
+  const options = { locale: 'en', servers: [{ id: 'nas', name: 'NAS', location: 'http://nas/root.xml' }, { id: 'session1', name: 'IINA DLNA', location: 'http://local:1234/description.xml' }] };
+  const ui = await browser(options);
+  assert.equal(ui.get('server-count').textContent, '2');
+  options.servers = [options.servers[0]];
+  await ui.get('discover').trigger('click'); await settle();
+  assert.equal(ui.get('server-count').textContent, '1');
+  assert.equal(ui.get('servers').children.length, 1);
+  options.servers.push({ id: 'session2', name: 'IINA DLNA', location: 'http://local:5678/description.xml' });
+  await ui.get('discover').trigger('click'); await settle();
+  assert.equal(ui.get('server-count').textContent, '2');
+});
+
+test('empty scans remove the selected transient server and clear its directory', async () => {
+  const options = { locale: 'en' };
+  const ui = await browser(options);
+  await ui.get('servers').children[0].trigger('click'); await settle();
+  options.servers = [];
+  await ui.get('discover').trigger('click'); await settle();
+  assert.equal(ui.get('server-count').textContent, '0');
+  assert.equal(ui.get('page-title').textContent, 'Select a server');
+  assert.equal(ui.get('refresh').disabled, true);
+});
+
+test('manual server survives empty scans, while failed scans retain automatic results', async () => {
+  const options = { locale: 'en' };
+  const ui = await browser(options);
+  options.failAction = 'discover';
+  await ui.get('discover').trigger('click'); await settle();
+  assert.equal(ui.get('server-count').textContent, '1');
+  options.failAction = null;
+  ui.get('manual-address').value = 'http://nas:8200/rootDesc.xml';
+  await ui.get('manual-form').trigger('submit'); await settle();
+  options.servers = [];
+  await ui.get('discover').trigger('click'); await settle();
+  assert.equal(ui.get('server-count').textContent, '1');
+});
+
+test('stopping services refreshes discovery once and keeps the services page visible', async () => {
+  const options = { locale: 'en', servers: [{ id: 'nas', name: 'NAS', location: 'http://nas/root.xml' }, { id: 'local', name: 'IINA DLNA', location: 'http://local/description.xml' }] };
+  const ui = await browser(options);
+  await ui.get('nav-services').trigger('click');
+  ui.get('enable-server').checked = true; await ui.get('enable-server').trigger('change');
+  await ui.get('service-start').trigger('click'); await settle();
+  const before = ui.calls.filter(call => call.action === 'discover').length;
+  options.servers = [options.servers[0]];
+  await ui.get('service-stop').trigger('click'); await settle();
+  assert.equal(ui.calls.filter(call => call.action === 'discover').length, before + 1);
+  assert.equal(ui.get('server-count').textContent, '1');
+  assert.equal(ui.get('services-panel').hidden, false);
+});
+
+test('failed service stop does not trigger rediscovery', async () => {
+  const options = { locale: 'en' };
+  const ui = await browser(options);
+  ui.get('enable-server').checked = true; await ui.get('enable-server').trigger('change');
+  await ui.get('service-start').trigger('click'); await settle();
+  const before = ui.calls.filter(call => call.action === 'discover').length;
+  options.failAction = 'service-stop';
+  await ui.get('service-stop').trigger('click'); await settle();
+  assert.equal(ui.calls.filter(call => call.action === 'discover').length, before);
+  assert.equal(ui.get('service-error').hidden, false);
+});
+
+test('stop waits for an older discovery before taking a fresh post-stop snapshot', async () => {
+  const options = { locale: 'en', servers: [{ id: 'local', name: 'IINA DLNA', location: 'http://local/description.xml' }] };
+  const ui = await browser(options);
+  ui.get('enable-server').checked = true; await ui.get('enable-server').trigger('change');
+  await ui.get('service-start').trigger('click'); await settle();
+  const replies = [];
+  options.deferDiscovery = deliver => replies.push(deliver);
+  const scanning = ui.get('discover').trigger('click'); await settle();
+  options.servers = [];
+  const stopping = ui.get('service-stop').trigger('click'); await settle();
+  assert.equal(replies.length, 1);
+  replies[0](); await scanning; await settle();
+  assert.equal(replies.length, 2);
+  replies[1](); await stopping; await settle();
+  assert.equal(ui.get('server-count').textContent, '0');
 });

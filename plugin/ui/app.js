@@ -48,6 +48,7 @@
   let navigation = 0;
   let playing = false;
   let discovering = false;
+  let discoveryTask = null;
 
   function element(tag, className, content) {
     const node = document.createElement(tag);
@@ -104,8 +105,11 @@
     ui['server-hint'].hidden = servers.size > 0;
   }
   function addServer(server) {
+    server = Object.assign({}, server);
+    const existing = servers.get(server.location);
+    if (existing && existing.manual) server.manual = true;
     // LOCATION may change after DHCP; a discovered UDN replaces the old saved location.
-    servers.forEach((old, key) => { if (server.id && old.id === server.id && key !== server.location) servers.delete(key); });
+    servers.forEach((old, key) => { if (server.id && old.id === server.id && key !== server.location) { if (old.manual) server.manual = true; servers.delete(key); } });
     servers.set(server.location, server);
     updateServers();
   }
@@ -256,7 +260,15 @@
     }
     finally { playing = false; }
   }
-  async function discover(selectPage = true) {
+  function discover(selectPage = true) {
+    if (discoveryTask) return discoveryTask;
+    const pending = performDiscovery(selectPage);
+    discoveryTask = pending;
+    const clear = () => { if (discoveryTask === pending) discoveryTask = null; };
+    pending.then(clear, clear);
+    return pending;
+  }
+  async function performDiscovery(selectPage = true) {
     if (selectPage !== false) showPage('dlna');
     discovering = true; updateServers();
     ui.discover.disabled = true;
@@ -264,7 +276,17 @@
     if (!selected) { error(''); ui.status.textContent = t("Looking for media servers on your network…"); }
     try {
       const result = await client.request('discover');
+      // A successful scan is a snapshot, not an ever-growing device history.
+      servers.forEach((server, key) => { if (!server.manual) servers.delete(key); });
       result.servers.forEach(addServer);
+      if (selected && !servers.has(selected.location)) {
+        ++navigation; selected = null; page = null; path = []; previousStarts = []; loading = false;
+        ui['page-title'].textContent = t('Select a server');
+        ui.eyebrow.textContent = t('Your local network cinema');
+        ui['page-info'].textContent = t('Waiting for connection');
+        empty(t('Your movies are on your network'), t('Select a server in the sidebar to browse its folders.'));
+        controls();
+      }
       if (!selected) ui.status.textContent = result.servers.length ? t(result.servers.length === 1 ? 'Found 1 server. Select it from the sidebar.' : 'Found {count} servers. Select one from the sidebar.', { count: result.servers.length }) : t("No servers found. Add an address manually or check Local Network permission.");
       if (result.warnings.length) {
         ui['server-hint'].hidden = false;
@@ -289,6 +311,7 @@
     error('');
     try {
       const server = await client.request('describe', { location: ui['manual-address'].value.trim() });
+      server.manual = true;
       addServer(server);
       $('manual-panel').open = false;
       ui['manual-address'].value = '';
@@ -313,7 +336,7 @@
       updateServers(); controls();
     } catch (failure) { error(failure.message); }
   });
-  const extraIDs = ['cast-local-file', 'cast-local-folder', 'remote-previous', 'remote-next', 'queue-status', 'shortcut-key', 'shortcut-ctrl', 'shortcut-alt', 'shortcut-shift', 'shortcut-meta', 'shortcut-preview', 'shortcut-save', 'shortcut-reset', 'shortcut-status', 'language', 'device-name', 'save-settings', 'enable-server', 'enable-renderer', 'service-start', 'service-stop', 'service-refresh', 'service-status', 'service-error', 'settings-error', 'share-local', 'shares', 'renderer', 'renderer-discover', 'renderer-form', 'renderer-address', 'renderer-add', 'remote-play', 'remote-pause', 'remote-stop', 'remote-status', 'remote-seconds', 'remote-seek', 'remote-volume', 'remote-volume-set', 'remote-muted', 'cast-status', 'cast-error'];
+  const extraIDs = ['cast-local-file', 'cast-local-folder', 'remote-previous', 'remote-next', 'queue-status', 'shortcut-key', 'shortcut-ctrl', 'shortcut-alt', 'shortcut-shift', 'shortcut-meta', 'shortcut-preview', 'shortcut-save', 'shortcut-reset', 'shortcut-status', 'language', 'device-name', 'save-settings', 'enable-server', 'enable-renderer', 'service-start', 'service-stop', 'service-refresh', 'service-status', 'service-error', 'settings-error', 'shares', 'renderer', 'renderer-discover', 'renderer-form', 'renderer-address', 'renderer-add', 'remote-play', 'remote-pause', 'remote-stop', 'remote-status', 'remote-seconds', 'remote-seek', 'remote-volume', 'remote-volume-set', 'remote-muted', 'cast-status', 'cast-error'];
   extraIDs.forEach(id => { ui[id] = $(id); });
   const shortcutModifiers = ['Ctrl', 'Alt', 'Shift', 'Meta'];
   let shortcutBusy = false, shortcutSaved = false;
@@ -412,8 +435,7 @@
     ui['service-start'].disabled = serviceBusy || service.running || !(ui['enable-server'].checked || ui['enable-renderer'].checked);
     ui['service-stop'].disabled = serviceBusy || !service.running;
     ui['service-refresh'].disabled = serviceBusy;
-    ui['share-local'].disabled = serviceBusy || !service.running || !service.server;
-    renderMessages(); renderShares(); remoteControls();
+    renderMessages(); remoteControls();
   }
   function applyService(status) {
     service = status || { running: false, server: false, renderer: false, shares: [] };
@@ -424,7 +446,15 @@
   async function serviceRequest(action, payload) {
     if (serviceBusy) return;
     serviceBusy = true; panelError('service-error'); renderService();
-    try { applyService(await client.request(action, payload, 45000)); }
+    try {
+      applyService(await client.request(action, payload, 45000));
+      if (action === 'service-stop' && !service.running) {
+        // An earlier scan may still contain the now-stopped service. Wait for
+        // it before requesting one fresh snapshot, without changing pages.
+        if (discoveryTask) await discoveryTask;
+        await discover(false);
+      }
+    }
     catch (failure) { panelError('service-error', failure); }
     finally { serviceBusy = false; renderService(); }
   }
@@ -480,16 +510,6 @@
   ui['service-start'].addEventListener('click', () => serviceRequest('service-start', { server: !!ui['enable-server'].checked, renderer: !!ui['enable-renderer'].checked }));
   ui['service-stop'].addEventListener('click', () => serviceRequest('service-stop'));
   ui['service-refresh'].addEventListener('click', () => serviceRequest('service-status'));
-  ui['share-local'].addEventListener('click', async () => {
-    if (serviceBusy) return;
-    serviceBusy = true; panelError('service-error'); renderService();
-    try {
-      const renderer = selectedRenderer();
-      const share = await client.request('share-local', renderer ? { target: renderer.location } : {}, 180000);
-      if (share) applyService(await client.request('service-status'));
-    } catch (failure) { panelError('service-error', failure); }
-    finally { serviceBusy = false; renderService(); }
-  });
   ui['save-settings'].addEventListener('click', async () => {
     ui['save-settings'].disabled = true; panelError('settings-error');
     try { const settings = await client.request('save-settings', { deviceName: ui['device-name'].value.trim() }); ui['device-name'].value = settings.deviceName; }
@@ -576,7 +596,7 @@
     } catch (failure) { error(failure.message); }
     try {
       const locations = await client.request('saved');
-      locations.forEach(location => addServer({ name: hostname(location), location: location }));
+      locations.forEach(location => addServer({ name: hostname(location), location: location, manual: true }));
     } catch (failure) { error(failure.message); }
     await discover(false);
   })();

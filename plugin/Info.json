@@ -1,7 +1,7 @@
 {
   "name": "DLNA Browser",
   "identifier": "io.github.iina.dlna",
-  "version": "0.6.2",
+  "version": "0.6.6",
   "description": "Browse DLNA media, cast to devices, share selected files, and receive remote playback in IINA.",
   "author": {
     "name": "IINA DLNA Contributors"
@@ -17,6 +17,7 @@
   ],
   "preferenceDefaults": {
     "servers": [],
+    "manualServers": [],
     "language": "auto",
     "deviceName": "IINA DLNA",
     "browserShortcut": "Shift+Meta+b"

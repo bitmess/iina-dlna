@@ -141,7 +141,7 @@ test('helper failures and missing executables become correlated UI errors', asyn
 test('successful descriptions persist normalized locations; failed descriptions do not', async () => {
   const env = setup(() => ({ status: 0, stdout: '{"id":"uuid:a","name":"NAS","location":"http://nas:8200/rootDesc.xml"}' }));
   await env.send('describe', { location: 'nas:8200' });
-  assert.deepEqual(env.values.servers, ['http://nas:8200/rootDesc.xml']);
+  assert.deepEqual(env.values.manualServers, ['http://nas:8200/rootDesc.xml']);
   assert.ok(env.calls.some(call => call[0] === 'sync'));
   const failed = setup(() => ({ status: 1, stdout: '{"error":"unreachable"}' }));
   await failed.send('describe', { location: 'bad:8200' });
@@ -369,4 +369,33 @@ test('local file and folder casting use only native selections and clear queues 
     assert.equal(requests.filter(request=>request.action==='share-folder').length,1);
   }finally{await env.send('service-stop');}
   assert.equal((await env.send('cast-queue',{renderer:target})).result.active,false);
+});
+
+test('discovery consumes stdout even when native exec completion is blocked by a running service', async () => {
+  const env = setup();
+  env.api.utils.exec = (_path, args, _cwd, stdout) => {
+    queueMicrotask(() => stdout(JSON.stringify(args[0] === 'discover' ? { servers: [], warnings: [] } : { renderers: [], warnings: [] }) + '\n'));
+    return new Promise(() => {});
+  };
+  const results = await Promise.all([env.send('discover', {}, 901), env.send('renderers', {}, 902)]);
+  assert.deepEqual(results[0].result.servers, []);
+  assert.deepEqual(results[1].result.renderers, []);
+});
+
+test('automatic discovery is transient and legacy mixed server cache is discarded', async () => {
+  const env = setup(() => ({ status: 0, stdout: JSON.stringify({ servers: [{ id: 'local', location: 'http://local:1234/description.xml' }], warnings: [] }) }));
+  env.values.servers = ['http://old-local:9999/description.xml'];
+  assert.deepEqual((await env.send('saved')).result, []);
+  await env.send('discover');
+  assert.deepEqual((await env.send('saved')).result, []);
+  assert.deepEqual(env.values.servers, []);
+});
+
+test('manual-only bookmarks survive a controller restart and forget removes them', async () => {
+  const env = setup();
+  env.values.servers = ['http://legacy-local/description.xml'];
+  env.values.manualServers = ['http://nas:8200/rootDesc.xml'];
+  assert.deepEqual((await env.send('saved')).result, ['http://nas:8200/rootDesc.xml']);
+  assert.deepEqual(env.values.servers, []);
+  assert.deepEqual((await env.send('forget', { location: 'http://nas:8200/rootDesc.xml' })).result, []);
 });

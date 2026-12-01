@@ -81,6 +81,8 @@
         <button id="renderer-address-help" class="text-button" data-icon="help" type="button" aria-controls="help-panel" data-i18n="What is this address?">What is this address?</button>
         <div class="inline-controls"><button id="cast-local-file" data-icon="film" class="button small" type="button" disabled data-i18n="Cast local file…">Cast local file…</button><button id="cast-local-folder" data-icon="folder" class="button small" type="button" disabled data-i18n="Cast local folder…">Cast local folder…</button></div>
         <p class="panel-note" data-i18n="For local casting, start MediaServer in Local services first. A selected folder shares up to 256 immediate media files; subfolders and symlinks are skipped.">For local casting, start MediaServer in Local services first. A selected folder shares up to 256 immediate media files; subfolders and symlinks are skipped.</p>
+        <h2 data-i18n="Shared local files">Shared local files</h2>
+        <ul id="shares" class="shares" aria-label="Shared local files" data-i18n-aria-label="Shared local files"></ul>
         <p id="queue-status" class="panel-note" role="status" aria-live="polite"></p>
         <div class="inline-controls"><button id="remote-previous" data-icon="previous" class="button small" type="button" disabled data-i18n="Previous cast item">Previous cast item</button><button id="remote-next" data-icon="next" class="button small" type="button" disabled data-i18n="Next cast item">Next cast item</button></div>
         <p class="panel-note" data-i18n="Folder casting uses the current folder only. Automatic next requires reliable duration and playback status from the device; otherwise use Next.">Folder casting uses the current folder only. Automatic next requires reliable duration and playback status from the device; otherwise use Next.</p>
@@ -133,8 +135,7 @@
         <div class="inline-controls"><button id="service-start" data-icon="power" class="button small" type="button" data-i18n="Start selected services">Start selected services</button><button id="service-stop" data-icon="stop" class="button small" type="button" disabled data-i18n="Stop services and clear shares">Stop services and clear shares</button><button id="service-refresh" data-icon="refresh" class="button small" type="button" data-i18n="Refresh service status">Refresh service status</button></div>
         <p id="service-status" class="panel-note" role="status" aria-live="polite"></p>
         <div id="service-error" class="error" role="alert" hidden></div>
-        <div class="inline-controls shared-heading"><h2 data-i18n="Shared local files">Shared local files</h2><button id="share-local" data-icon="file-add" class="button small" type="button" disabled data-i18n="Choose local file…">Choose local file…</button></div>
-        <ul id="shares" class="shares" aria-label="Shared local files" data-i18n-aria-label="Shared local files"></ul>
+
       </div>
     </section>
     <section id="help-panel" class="content-page feature-page" aria-labelledby="help-title" hidden>

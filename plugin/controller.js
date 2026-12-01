@@ -1,3 +1,4 @@
+const { executeHelper } = require('./helper-output.js');
 const IDENTIFIER = 'io.github.iina.dlna';
 const { collectDirectoryPlaylist, collectFolderMedia, isHTTP } = require('./directory-playlist.js');
 const { createTranslator, catalogs } = require('./i18n.js');
@@ -128,7 +129,7 @@ function createController(api) {
     const path = findHelper();
     activeProcesses += 1;
     try {
-      const output = await api.utils.exec(path, args);
+      const output = await executeHelper((...parameters) => api.utils.exec(...parameters), path, args);
       let data;
       try { data = JSON.parse(output.stdout); }
       catch (_) { throw new Error('The helper returned invalid data. Check its execution permissions in the IINA log.'); }
@@ -156,13 +157,19 @@ function createController(api) {
   }
 
   function saved() {
-    const value = api.preferences.get('servers');
+    // Legacy `servers` mixed automatic discoveries with manual entries. Its
+    // provenance is unrecoverable; never restore that cache as live devices.
+    const legacy = api.preferences.get('servers');
+    if (Array.isArray(legacy) && legacy.length) {
+      api.preferences.set('servers', []); api.preferences.sync();
+    }
+    const value = api.preferences.get('manualServers');
     return Array.isArray(value) ? value.filter(isHTTP).slice(0, 20) : [];
   }
 
   function remember(locations) {
     const merged = locations.concat(saved()).filter(isHTTP);
-    api.preferences.set('servers', Array.from(new Set(merged)).slice(0, 20));
+    api.preferences.set('manualServers', Array.from(new Set(merged)).slice(0, 20));
     api.preferences.sync();
   }
 
@@ -266,7 +273,6 @@ function createController(api) {
       case 'saved': return saved();
       case 'discover': {
         const result = await discoverDevices('discover');
-        remember(result.servers.map(server => server.location));
         return result;
       }
       case 'describe': {
@@ -275,7 +281,7 @@ function createController(api) {
         return server;
       }
       case 'forget': {
-        api.preferences.set('servers', saved().filter(value => value !== payload.location));
+        api.preferences.set('manualServers', saved().filter(value => value !== payload.location));
         api.preferences.sync();
         return saved();
       }
