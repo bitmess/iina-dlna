@@ -225,3 +225,6 @@ button:active:not(:disabled) { transform: translateY(1px); }
 @media (prefers-reduced-motion: reduce) {
   .loading-circle, .entries[data-reveal="true"], .server-list[data-reveal="true"] { animation: none; }
 }
+
+.help-steps { padding-left: 22px; margin: 14px 0; color: var(--muted); font-size: 12px; line-height: 1.85; }
+.help-steps li { margin: 9px 0; padding-left: 3px; }

@@ -10,6 +10,23 @@ The left sidebar contains the **server list**, **Cast to another device**, **Loc
 
 Select a server, open a folder, and click a movie. If discovery fails, add its address manually, for example `192.168.1.8:8200` or `http://192.168.1.8:8200/rootDesc.xml`. Host-only entries use MiniDLNA's `/rootDesc.xml`; other servers may require a different device description URL.
 
+## If macOS blocks dlna-helper: approve the individual helper
+
+The packaged `dlna-helper` handles SSDP discovery, UPnP control, and local sharing. It currently has an **ad-hoc signature**, with **no Developer ID signature or Apple notarization**. Another Mac may therefore report an unidentified developer or an inability to check for malicious software. Approve an exception only after checking the project's/download's trustworthiness and file integrity.
+
+1. In the plugin, try **Discover Again** or start a local service to trigger the helper check. Dismiss the blocking alert while keeping the file. If it was moved to Trash, reinstall a trusted package first.
+2. Open **Apple menu → System Settings → Privacy & Security → Security**. Find the block notice for **dlna-helper**, then select **Open Anyway**; some versions first show an Open/details control. Older macOS versions use **System Preferences → Security & Privacy**.
+3. Confirm **Open** in the **macOS dialog** and authenticate with your login password or Touch ID if requested. Enter credentials only in the system dialog; this plugin never asks for them.
+4. Retry discovery/service startup in IINA; restart IINA if necessary.
+
+If no approval button appears, trigger the blocked launch again and check promptly. Managed Macs may require administrator assistance. A later update/reinstallation can require a new approval. See [Apple's safe-opening guidance](https://support.apple.com/en-us/102445) and [individual security exceptions](https://support.apple.com/en-gb/guide/mac-help/mh40617/mac); labels vary by macOS version.
+
+This execution exception is separate from **Local Network** permission. If macOS requests local-network access, allow the relevant IINA/helper entry; newer systems also expose a Local Network privacy page. Full Disk Access and disabling Gatekeeper/SIP/system-wide security are not required for the individual approval.
+
+For **damaged-file or will-harm-your-computer alerts**, stop and investigate the source/integrity instead of treating them as a missing-notarization warning. Obtain a trusted fresh package or build reviewed source locally. An execution exception does not notarize the software.
+
+The plugin's **Help → If macOS blocks dlna-helper** section includes the same workflow in all three interface languages.
+
 ## Help and renderer description URLs
 
 Select **Help**, directly below **Settings**, for an offline guide covering setup, casting, local sharing/receiving, shortcuts, and troubleshooting. The casting page also has **What is this address?** next to manual device setup. Help follows the selected English, Simplified Chinese, or Traditional Chinese language.

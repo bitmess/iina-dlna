@@ -1,6 +1,6 @@
 {
   "name": "iina-dlna",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "private": true,
   "description": "UPnP AV browsing, casting, selected-file sharing and receiving for IINA",
   "scripts": {
