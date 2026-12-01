@@ -1,0 +1,40 @@
+# macOS metadata and resource forks
+.DS_Store
+._*
+
+# Swift / Swift Package Manager build outputs and local state
+.build/
+.swiftpm/
+
+# Generated plugin installers and unpacked packages
+/dist/
+
+# JavaScript dependencies and local npm logs
+node_modules/
+npm-debug.log*
+
+# Python bytecode
+__pycache__/
+*.py[cod]
+
+# Local editor settings, swap files, backups, and logs
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+*.log
+
+# Local implementation/session notes; README and public docs remain tracked
+/docs/superpowers/
+
+# Credentials and exported signing identities
+.env
+.env.*
+!.env.example
+!.env.sample
+*.p12
+*.pfx
+*.pem
+*.key
+*.mobileprovision

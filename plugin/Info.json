@@ -1,0 +1,38 @@
+{
+  "name": "DLNA Browser",
+  "identifier": "io.github.iina.dlna",
+  "version": "0.6.1",
+  "description": "Browse DLNA media, cast to devices, share selected files, and receive remote playback in IINA.",
+  "author": {
+    "name": "IINA DLNA Contributors"
+  },
+  "entry": "main.js",
+  "globalEntry": "global.js",
+  "permissions": [
+    "file-system",
+    "network-request"
+  ],
+  "allowedDomains": [
+    "*"
+  ],
+  "preferenceDefaults": {
+    "servers": [],
+    "language": "auto",
+    "deviceName": "IINA DLNA",
+    "browserShortcut": "Shift+Meta+b"
+  },
+  "localized": {
+    "en": {
+      "name": "DLNA Browser",
+      "description": "Browse DLNA media, cast to devices, share selected files, and receive remote playback in IINA."
+    },
+    "zh-Hans": {
+      "name": "DLNA 媒体浏览器",
+      "description": "浏览 DLNA 媒体、投放到设备、共享选定文件，并在 IINA 接收远程播放。"
+    },
+    "zh-Hant": {
+      "name": "DLNA 媒體瀏覽器",
+      "description": "瀏覽 DLNA 媒體、投放到裝置、共享選取的檔案，並在 IINA 接收遠端播放。"
+    }
+  }
+}

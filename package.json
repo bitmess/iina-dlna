@@ -1,0 +1,18 @@
+{
+  "name": "iina-dlna",
+  "version": "0.6.1",
+  "private": true,
+  "description": "UPnP AV browsing, casting, selected-file sharing and receiving for IINA",
+  "scripts": {
+    "build": "bash scripts/build.sh",
+    "package": "bash scripts/package.sh",
+    "test": "bash scripts/test.sh",
+    "test:js": "node --test tests/*.test.js",
+    "test:offline": "bash scripts/test-offline.sh",
+    "audit:privacy": "python3 scripts/privacy-audit.py",
+    "audit:release": "python3 scripts/privacy-audit.py --artifacts"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

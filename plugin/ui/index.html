@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title data-i18n="Local Media · DLNA">Local Media · DLNA</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="../i18n.js" defer></script>
+  <script src="client.js" defer></script>
+  <script src="version.js" defer></script>
+  <script src="icons.js" defer></script>
+  <script src="swipe-back.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <header class="brand"><span class="ui-icon brand-icon" data-icon="library" aria-hidden="true"></span><div><strong data-i18n="Local Media">Local Media</strong><span id="brand-subtitle">DLNA · IINA</span></div></header>
+    <nav class="sidebar-navigation" aria-label="Local Media" data-i18n-aria-label="Local Media">
+      <section class="sidebar-section" aria-labelledby="servers-title">
+        <div class="section-heading"><h2 id="servers-title" data-i18n="Servers">Servers</h2><span id="server-count">0</span></div>
+        <div id="servers" class="server-list"></div>
+        <p id="server-hint" class="server-hint" data-i18n="Discover MiniDLNA / ReadyMedia on your local network.">Discover MiniDLNA / ReadyMedia on your local network.</p>
+        <div class="sidebar-actions">
+          <button id="discover" data-icon="discover" class="button primary" type="button" data-i18n="Discover Servers">Discover Servers</button>
+          <details id="manual-panel">
+            <summary data-i18n="Add Server Manually">Add Server Manually</summary>
+            <form id="manual-form">
+              <label for="manual-address" data-i18n="Server or device description URL">Server or device description URL</label>
+              <input id="manual-address" type="text" spellcheck="false" placeholder="192.168.1.8:8200" required maxlength="4096">
+              <p data-i18n="You can also enter the full rootDesc.xml URL.">You can also enter the full rootDesc.xml URL.</p>
+              <button id="manual-add" data-icon="add" class="button" type="submit" data-i18n="Connect and Save">Connect and Save</button>
+            </form>
+          </details>
+        </div>
+      </section>
+      <div class="sidebar-destinations">
+        <button id="nav-cast" data-icon="cast" class="navigation-item" type="button" aria-controls="cast-panel" aria-current="false" data-i18n="Cast to another device">Cast to another device</button>
+        <button id="nav-services" data-icon="network" class="navigation-item" type="button" aria-controls="services-panel" aria-current="false" data-i18n="Local services">Local services</button>
+        <button id="nav-settings" data-icon="settings" class="navigation-item" type="button" aria-controls="settings-panel" aria-current="false" data-i18n="Settings">Settings</button>
+        <button id="nav-help" data-icon="help" class="navigation-item" type="button" aria-controls="help-panel" aria-current="false" data-i18n="Help">Help</button>
+      </div>
+    </nav>
+    <footer class="sidebar-footer"><span class="ui-icon footer-icon" data-icon="play" aria-hidden="true"></span><span data-i18n="Original media stream · Played by IINA">Original media stream · Played by IINA</span></footer>
+  </aside>
+  <main>
+    <section id="dlna-panel" class="content-page" aria-labelledby="page-title">
+      <header class="toolbar">
+        <div class="navigation-buttons">
+          <button id="back" class="icon-button" type="button" aria-label="Go to parent folder" data-i18n-aria-label="Go to parent folder" title="Go to parent folder" data-i18n-title="Go to parent folder" disabled data-icon="arrow-left"></button>
+          <button id="refresh" class="icon-button" type="button" aria-label="Refresh current folder" data-i18n-aria-label="Refresh current folder" title="Refresh current folder" data-i18n-title="Refresh current folder" disabled data-icon="refresh"></button>
+        </div>
+        <nav id="breadcrumbs" aria-label="Folder path" data-i18n-aria-label="Folder path"><span data-i18n="Library">Library</span></nav>
+        <label class="filter"><span class="ui-icon" data-icon="search" aria-hidden="true"></span><input id="filter" type="search" aria-label="Filter this page" data-i18n-aria-label="Filter this page" placeholder="Filter this page" data-i18n-placeholder="Filter this page" disabled></label>
+      </header>
+      <section class="library" aria-labelledby="page-title">
+
+        <div class="library-heading"><div><p id="eyebrow" class="eyebrow" data-i18n="Your local network cinema">Your local network cinema</p><div id="page-title-row" class="page-title-row" aria-busy="false"><h1 id="page-title" data-i18n="Select a server">Select a server</h1><span id="page-loading" class="loading-circle" role="status" aria-label="Loading" data-i18n-aria-label="Loading" hidden></span></div></div><button id="cast-folder-current" data-icon="cast" class="button small" type="button" disabled data-i18n="Cast this folder">Cast this folder</button><button id="forget" data-icon="trash" class="text-button" type="button" hidden data-i18n="Remove Saved Server">Remove Saved Server</button></div>
+        <p id="status" class="status" role="status" aria-live="polite" data-i18n="Looking for media servers on your network…">Looking for media servers on your network…</p>
+        <div id="error" class="error" role="alert" hidden></div>
+        <div id="empty" class="empty-state">
+          <div class="ui-icon empty-icon" data-icon="library" aria-hidden="true"></div>
+          <h2 id="empty-title" data-i18n="Your movies are on your network">Your movies are on your network</h2>
+          <p id="empty-description" data-i18n="Select a server in the sidebar to browse its folders. Click a movie to play it in IINA.">Select a server in the sidebar to browse its folders. Click a movie to play it in IINA.</p>
+        </div>
+        <div id="file-table" aria-busy="false" hidden>
+          <div class="table-heading" aria-hidden="true"><span class="column-name" data-i18n="Name">Name</span><span class="column-duration" data-i18n="Duration / Contents">Duration / Contents</span><span class="column-size" data-i18n="Size">Size</span><span class="column-actions" data-i18n="Actions">Actions</span></div>
+          <ul id="entries" class="entries" aria-label="Folder contents" data-i18n-aria-label="Folder contents"></ul>
+        </div>
+      </section>
+      <footer class="pagination"><span id="page-info" data-i18n="Waiting for connection">Waiting for connection</span><div><button id="previous" data-icon="chevron-left" class="button small" type="button" disabled data-i18n="Previous Page">Previous Page</button><button id="next" data-icon="chevron-right" class="button small" type="button" disabled data-i18n="Next Page">Next Page</button></div></footer>
+    </section>
+    <section id="cast-panel" class="content-page feature-page" aria-labelledby="cast-panel-title" hidden>
+      <header class="page-header"><h1 id="cast-panel-title" data-i18n="Cast to another device">Cast to another device</h1></header>
+      <div class="panel-content">
+        <p class="panel-note" data-i18n="Cast sends media to the selected remote device. Library play buttons still play in IINA.">Cast sends media to the selected remote device. Library play buttons still play in IINA.</p>
+        <label for="renderer" data-i18n="Remote playback device">Remote playback device</label>
+        <div class="inline-controls"><select id="renderer" aria-label="Remote playback device" data-i18n-aria-label="Remote playback device"></select><button id="renderer-discover" data-icon="discover" class="button small" type="button" data-i18n="Discover playback devices">Discover playback devices</button></div>
+        <form id="renderer-form" class="inline-controls"><label for="renderer-address" data-i18n="Renderer description URL">Renderer description URL</label><input id="renderer-address" aria-describedby="renderer-address-note" type="text" required maxlength="4096" spellcheck="false"><button id="renderer-add" data-icon="add" class="button small" type="submit" data-i18n="Add playback device">Add playback device</button></form>
+        <p id="renderer-address-note" class="panel-note" data-i18n="Optional: discover playback devices first. Enter a full device-description XML URL only when adding a device manually.">Optional: discover playback devices first. Enter a full device-description XML URL only when adding a device manually.</p>
+        <button id="renderer-address-help" class="text-button" data-icon="help" type="button" aria-controls="help-panel" data-i18n="What is this address?">What is this address?</button>
+        <div class="inline-controls"><button id="cast-local-file" data-icon="film" class="button small" type="button" disabled data-i18n="Cast local file…">Cast local file…</button><button id="cast-local-folder" data-icon="folder" class="button small" type="button" disabled data-i18n="Cast local folder…">Cast local folder…</button></div>
+        <p class="panel-note" data-i18n="For local casting, start MediaServer in Local services first. A selected folder shares up to 256 immediate media files; subfolders and symlinks are skipped.">For local casting, start MediaServer in Local services first. A selected folder shares up to 256 immediate media files; subfolders and symlinks are skipped.</p>
+        <p id="queue-status" class="panel-note" role="status" aria-live="polite"></p>
+        <div class="inline-controls"><button id="remote-previous" data-icon="previous" class="button small" type="button" disabled data-i18n="Previous cast item">Previous cast item</button><button id="remote-next" data-icon="next" class="button small" type="button" disabled data-i18n="Next cast item">Next cast item</button></div>
+        <p class="panel-note" data-i18n="Folder casting uses the current folder only. Automatic next requires reliable duration and playback status from the device; otherwise use Next.">Folder casting uses the current folder only. Automatic next requires reliable duration and playback status from the device; otherwise use Next.</p>
+        <div class="inline-controls"><button id="remote-play" data-icon="play" class="button small" type="button" data-i18n="Play remotely">Play remotely</button><button id="remote-pause" data-icon="pause" class="button small" type="button" data-i18n="Pause remotely">Pause remotely</button><button id="remote-stop" data-icon="stop" class="button small" type="button" data-i18n="Stop remotely">Stop remotely</button><button id="remote-status" data-icon="refresh" class="button small" type="button" data-i18n="Refresh playback status">Refresh playback status</button></div>
+        <div class="inline-controls"><label for="remote-seconds" data-i18n="Position (seconds)">Position (seconds)</label><input id="remote-seconds" type="number" min="0" step="1" value="0"><button id="remote-seek" data-icon="seek" class="button small" type="button" data-i18n="Seek remotely">Seek remotely</button></div>
+        <div class="inline-controls"><label for="remote-volume" data-i18n="Volume (0–100)">Volume (0–100)</label><input id="remote-volume" type="number" min="0" max="100" value="50"><button id="remote-volume-set" data-icon="volume" class="button small" type="button" data-i18n="Set remote volume">Set remote volume</button><label class="check-control"><input id="remote-muted" type="checkbox"><span data-i18n="Mute remotely">Mute remotely</span></label></div>
+        <p id="cast-status" class="panel-note" role="status" aria-live="polite"></p>
+        <div id="cast-error" class="error" role="alert" hidden></div>
+      </div>
+    </section>
+    <section id="settings-panel" class="content-page feature-page" aria-labelledby="settings-panel-title" hidden>
+      <header class="page-header"><h1 id="settings-panel-title" data-i18n="Settings">Settings</h1></header>
+      <div class="panel-content">
+        <div class="settings-grid">
+          <label for="language" data-i18n="Language">Language</label>
+          <select id="language"><option value="auto" data-i18n="Follow system">Follow system</option><option value="en">English</option><option value="zh-Hans">简体中文</option><option value="zh-Hant">繁體中文</option></select>
+          <label for="device-name" data-i18n="Device name">Device name</label>
+          <div class="inline-controls"><input id="device-name" type="text" maxlength="80" value="IINA DLNA"><button id="save-settings" data-icon="save" class="button small" type="button" data-i18n="Save name">Save name</button></div>
+        </div>
+        <p class="panel-note" data-i18n="The device name applies the next time services start. Services are off at every IINA startup.">The device name applies the next time services start. Services are off at every IINA startup.</p>
+        <section class="shortcut-settings" aria-labelledby="shortcut-heading">
+          <h2 id="shortcut-heading" data-i18n="Keyboard shortcut">Keyboard shortcut</h2>
+          <p class="panel-note" data-i18n="Open the DLNA browser">Open the DLNA browser</p>
+          <div class="inline-controls shortcut-modifiers">
+            <label class="check-control"><input id="shortcut-ctrl" type="checkbox"><span>⌃ Control</span></label>
+            <label class="check-control"><input id="shortcut-alt" type="checkbox"><span>⌥ Option</span></label>
+            <label class="check-control"><input id="shortcut-shift" type="checkbox"><span>⇧ Shift</span></label>
+            <label class="check-control"><input id="shortcut-meta" type="checkbox"><span>⌘ Command</span></label>
+          </div>
+          <div class="inline-controls">
+            <label for="shortcut-key" data-i18n="Key">Key</label><select id="shortcut-key"></select>
+            <output id="shortcut-preview" for="shortcut-key shortcut-ctrl shortcut-alt shortcut-shift shortcut-meta"></output>
+            <button id="shortcut-save" data-icon="keyboard" class="button small" type="button" data-i18n="Save shortcut">Save shortcut</button>
+            <button id="shortcut-reset" data-icon="refresh" class="button small" type="button" data-i18n="Restore default">Restore default</button>
+          </div>
+          <p class="panel-note" data-i18n="Use Command or Control with a letter, number, or F1–F12. Choose a combination not already used by macOS or IINA.">Use Command or Control with a letter, number, or F1–F12. Choose a combination not already used by macOS or IINA.</p>
+          <p class="panel-note" data-i18n="Playback shortcuts are configured in IINA Settings → Key Bindings.">Playback shortcuts are configured in IINA Settings → Key Bindings.</p>
+          <p id="shortcut-status" class="panel-note" role="status" aria-live="polite"></p>
+        </section>
+        <div id="settings-error" class="error" role="alert" hidden></div>
+      </div>
+    </section>
+    <section id="services-panel" class="content-page feature-page" aria-labelledby="services-panel-title" hidden>
+      <header class="page-header"><h1 id="services-panel-title" data-i18n="Local services">Local services</h1></header>
+      <div class="panel-content">
+        <label class="check-control"><input id="enable-server" type="checkbox"><span data-i18n="Share selected local files (MediaServer)">Share selected local files (MediaServer)</span></label>
+        <p class="panel-note" data-i18n="Devices on your LAN can discover and read files you explicitly share while this service runs.">Devices on your LAN can discover and read files you explicitly share while this service runs.</p>
+        <label class="check-control"><input id="enable-renderer" type="checkbox"><span data-i18n="Receive playback in IINA (MediaRenderer)">Receive playback in IINA (MediaRenderer)</span></label>
+        <p class="panel-note" data-i18n="Devices on your LAN can send media and control the dedicated IINA receiver player.">Devices on your LAN can send media and control the dedicated IINA receiver player.</p>
+        <div class="inline-controls"><button id="service-start" data-icon="power" class="button small" type="button" data-i18n="Start selected services">Start selected services</button><button id="service-stop" data-icon="stop" class="button small" type="button" disabled data-i18n="Stop services and clear shares">Stop services and clear shares</button><button id="service-refresh" data-icon="refresh" class="button small" type="button" data-i18n="Refresh service status">Refresh service status</button></div>
+        <p id="service-status" class="panel-note" role="status" aria-live="polite"></p>
+        <div id="service-error" class="error" role="alert" hidden></div>
+        <div class="inline-controls shared-heading"><h2 data-i18n="Shared local files">Shared local files</h2><button id="share-local" data-icon="file-add" class="button small" type="button" disabled data-i18n="Choose local file…">Choose local file…</button></div>
+        <ul id="shares" class="shares" aria-label="Shared local files" data-i18n-aria-label="Shared local files"></ul>
+      </div>
+    </section>
+    <section id="help-panel" class="content-page feature-page" aria-labelledby="help-title" hidden>
+      <header class="page-header"><h1 id="help-title" data-i18n="Help">Help</h1></header>
+      <div class="help-content">
+        <section class="help-section" aria-labelledby="help-start-title">
+<h2 id="help-start-title" data-i18n="Quick start">Quick start</h2>
+<p id="help-browse" data-i18n="To play on this Mac, click Discover Again, select a server, open a folder, and click a media filename.">To play on this Mac, click Discover Again, select a server, open a folder, and click a media filename.</p>
+<p id="help-cast" data-i18n="To play on a TV, open Cast to another device, discover and select a playback device, then use a file or folder Cast button.">To play on a TV, open Cast to another device, discover and select a playback device, then use a file or folder Cast button.</p>
+<p id="help-local" data-i18n="For local files or folders, start MediaServer in Local services first, then choose Cast local file or Cast local folder on the casting page.">For local files or folders, start MediaServer in Local services first, then choose Cast local file or Cast local folder on the casting page.</p>
+        </section>
+        <section class="help-section" aria-labelledby="help-renderer-title">
+<h2 id="help-renderer-title" data-i18n="What is a renderer description URL?">What is a renderer description URL?</h2>
+<p id="help-renderer-description" data-i18n="This is the full HTTP/HTTPS URL of a UPnP XML description provided by a TV or receiver app. The plugin reads its device name and control-service addresses, then sends playback commands to that device. It is not a movie URL.">This is the full HTTP/HTTPS URL of a UPnP XML description provided by a TV or receiver app. The plugin reads its device name and control-service addresses, then sends playback commands to that device. It is not a movie URL.</p>
+<p id="help-renderer-source" data-i18n="Usually you do not need to enter it: Discover playback devices obtains it automatically. For manual setup, obtain the exact URL from the device or receiver app, its administration page, or the LOCATION field in an SSDP discovery response.">Usually you do not need to enter it: Discover playback devices obtains it automatically. For manual setup, obtain the exact URL from the device or receiver app, its administration page, or the LOCATION field in an SSDP discovery response.</p>
+<p id="help-renderer-example-note" data-i18n="Example only: replace the IP address, port, and XML path with the values provided by your own playback device. Different devices use different paths and ports.">Example only: replace the IP address, port, and XML path with the values provided by your own playback device. Different devices use different paths and ports.</p>
+          <pre><code>http://192.168.1.20:49152/description.xml</code></pre>
+<p id="help-renderer-role" data-i18n="The device must expose MediaRenderer and AVTransport. A NAS that only exposes MediaServer/ContentDirectory supplies a media library but cannot be used as a playback device. AirPlay-only or Chromecast-only receivers are unsupported.">The device must expose MediaRenderer and AVTransport. A NAS that only exposes MediaServer/ContentDirectory supplies a media library but cannot be used as a playback device. AirPlay-only or Chromecast-only receivers are unsupported.</p>
+        </section>
+        <section class="help-section" aria-labelledby="help-folders-title">
+<h2 id="help-folders-title" data-i18n="File and folder playback">File and folder playback</h2>
+<p id="help-folders-order" data-i18n="A filename opens its folder playlist in IINA; a Cast button sends it to the selected remote device. Folder casting includes only immediate playable media, across all server pages, without descending into subfolders.">A filename opens its folder playlist in IINA; a Cast button sends it to the selected remote device. Folder casting includes only immediate playable media, across all server pages, without descending into subfolders.</p>
+<p id="help-folders-next" data-i18n="Use Previous/Next on the casting page. Automatic next requires reliable duration and playback status from the device. If completion cannot be confirmed, switch manually. IINA local playback follows its own playlist settings.">Use Previous/Next on the casting page. Automatic next requires reliable duration and playback status from the device. If completion cannot be confirmed, switch manually. IINA local playback follows its own playlist settings.</p>
+        </section>
+        <section class="help-section" aria-labelledby="help-swipe-title">
+          <h2 id="help-swipe-title" data-i18n="Right swipe to go back">Right swipe to go back</h2>
+          <p id="help-swipe-1" data-i18n="In a media subfolder, a rightward horizontal swipe returns to its parent folder once per gesture. Root folders and loading views do not navigate. Text controls and horizontal scrollers retain their own gestures.">In a media subfolder, a rightward horizontal swipe returns to its parent folder once per gesture. Root folders and loading views do not navigate. Text controls and horizontal scrollers retain their own gestures.</p>
+          <p id="help-swipe-2" data-i18n="Web views receive horizontal wheel events, not a reliable finger count. In macOS Mouse settings → More Gestures, check Swipe between pages and Swipe between full-screen apps. Magic Mouse defaults to one finger for pages and two fingers for app switching; gestures intercepted by macOS cannot reach this plugin. The back button remains available.">Web views receive horizontal wheel events, not a reliable finger count. In macOS Mouse settings → More Gestures, check Swipe between pages and Swipe between full-screen apps. Magic Mouse defaults to one finger for pages and two fingers for app switching; gestures intercepted by macOS cannot reach this plugin. The back button remains available.</p>
+        </section>
+        <section class="help-section" aria-labelledby="help-services-title">
+<h2 id="help-services-title" data-i18n="Local sharing and receiving">Local sharing and receiving</h2>
+<p id="help-services-roles" data-i18n="MediaServer shares selected local media. MediaRenderer lets a phone or another UPnP control app send network media to a dedicated IINA receiver window. Both roles are off by default and can be started separately.">MediaServer shares selected local media. MediaRenderer lets a phone or another UPnP control app send network media to a dedicated IINA receiver window. Both roles are off by default and can be started separately.</p>
+<p id="help-services-privacy" data-i18n="Choosing a local folder shares its immediate supported audio/video files with reachable LAN clients, up to 256 shares per session. Subfolders, symlinks, hidden files, and cover images are skipped. Use Unshare or Stop services to revoke access; closing this window alone does not stop services.">Choosing a local folder shares its immediate supported audio/video files with reachable LAN clients, up to 256 shares per session. Subfolders, symlinks, hidden files, and cover images are skipped. Use Unshare or Stop services to revoke access; closing this window alone does not stop services.</p>
+        </section>
+        <section class="help-section" aria-labelledby="help-preferences-title">
+<h2 id="help-preferences-title" data-i18n="Language and shortcuts">Language and shortcuts</h2>
+<p id="help-preferences-detail" data-i18n="Settings offers Follow system, English, Simplified Chinese, and Traditional Chinese. Browser shortcuts can be changed and restored to Command+Shift+B. Choose an unused combination; playback keys are configured in IINA.">Settings offers Follow system, English, Simplified Chinese, and Traditional Chinese. Browser shortcuts can be changed and restored to Command+Shift+B. Choose an unused combination; playback keys are configured in IINA.</p>
+        </section>
+        <section class="help-section" aria-labelledby="help-troubleshooting-title">
+<h2 id="help-troubleshooting-title" data-i18n="Troubleshooting">Troubleshooting</h2>
+<p id="help-troubleshooting-discovery" data-i18n="No devices found: keep both devices on a reachable LAN, enable DLNA/UPnP receiving on the playback device, allow Local Network access, and check VPN, firewall, or guest Wi-Fi isolation. Retry discovery or enter the exact description URL.">No devices found: keep both devices on a reachable LAN, enable DLNA/UPnP receiving on the playback device, allow Local Network access, and check VPN, firewall, or guest Wi-Fi isolation. Retry discovery or enter the exact description URL.</p>
+<p id="help-troubleshooting-playback" data-i18n="Device found but no video: the TV must reach the original media URL and support its format. The plugin does not transcode or mirror the screen. Unauthenticated UPnP services should only be enabled on a trusted LAN.">Device found but no video: the TV must reach the original media URL and support its format. The plugin does not transcode or mirror the screen. Unauthenticated UPnP services should only be enabled on a trusted LAN.</p>
+        </section>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
