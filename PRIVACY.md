@@ -2,7 +2,7 @@
 
 ## Scope and result
 
-Reviewed on 2026-12-01: repository source, configuration, documentation, test fixtures, universal helper, unpacked plugin, and packaged installer. The release scanner found no recognized credentials, personal home-directory paths, embedded email addresses, or credential-bearing HTTP URLs in the final checked files. This is a bounded local audit, not a guarantee that arbitrary future changes are safe. No Git history exists in this workspace, so historical commits and remote GitHub settings were not audited.
+Reviewed on 2026-12-01: repository source, configuration, documentation, test fixtures, universal helper, unpacked plugin, and packaged installer. The release scanner found no recognized credentials, personal home-directory paths, embedded email addresses, or credential-bearing HTTP URLs in the final checked files. This is a bounded local audit, not a guarantee that arbitrary future changes are safe. The original audit preceded Git initialization. Release scans cover working-tree files and artifacts; Git history, commit author identities, and remote GitHub visibility/settings are outside this scan.
 
 No telemetry, analytics, account login, cloud API, or model service is configured. The plugin communicates with discovered or manually selected UPnP devices, media URLs supplied by those devices/controllers, and its own loopback administration endpoint. Device-provided URLs may point outside the LAN; the plugin does not enforce an egress firewall.
 
